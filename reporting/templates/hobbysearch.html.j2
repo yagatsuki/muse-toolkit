@@ -16,6 +16,7 @@
   .back.bottom { margin: 18px 0 0; }
   h2 { font-size: 16px; margin: 22px 0 10px; padding-left: 8px;
        border-left: 4px solid #2b6cb0; }
+  h3 { font-size: 14px; margin: 16px 0 8px; color: #444; }
   .card { display: flex; gap: 12px; background: #fff; border: 1px solid #e2e2dc;
           border-radius: 10px; padding: 10px; margin-bottom: 10px; }
   .card img { width: 110px; height: 110px; object-fit: contain;
@@ -55,7 +56,9 @@
   {% for sec in sections %}
   <h2>{{ sec.heading }}</h2>
   {% if sec["items"] %}
-    {% for it in sec["items"] %}
+    {% for g in sec["brand_groups"] %}
+    <h3>{{ g.brand }}（{{ g["items"]|length }}件）</h3>
+    {% for it in g["items"] %}
     <div class="card">
       {% if it.image_url %}<img class="zoomable" src="{{ it.image_url }}" alt="" loading="lazy">{% else %}<div class="noimg">画像なし</div>{% endif %}
       <div class="body">
@@ -70,6 +73,7 @@
         {% if it.note %}<div class="note">{{ it.note }}</div>{% endif %}
       </div>
     </div>
+    {% endfor %}
     {% endfor %}
   {% else %}
     <p class="empty">なし</p>

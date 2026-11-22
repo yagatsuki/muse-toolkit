@@ -39,11 +39,73 @@
 """
 import json
 import os
+import re
 import sys
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def brand_key(b):
+    return b or ""
+
+
+def release_key(s):
+    """発売日文字列を並び替えキーにする。
+
+    「2026年3月」「2026年11月中旬」「2026年12月以降」「2026年11月21日」等を
+    (年, 月, 日相当) に変換する。上旬=1日、中旬=11日、下旬=21日、
+    「以降」はその月の確定した日程より後（32日相当）、表記なし・不明は最後。
+    """
+    if not s:
+        return (9999, 99, 99)
+    m = re.search(r"(\d{4})年\s*(\d{1,2})月", s)
+    if not m:
+        return (9998, 99, 99)
+    y, mo = int(m.group(1)), int(m.group(2))
+    rest = s[m.end():]
+    d = re.search(r"(\d{1,2})日", rest)
+    if d:
+        day = int(d.group(1))
+    elif "上旬" in rest:
+        day = 1
+    elif "中旬" in rest:
+        day = 11
+    elif "下旬" in rest:
+        day = 21
+    elif "以降" in rest:
+        day = 32
+    else:
+        day = 1
+    return (y, mo, day)
+
+
+def group_by_brand(items):
+    """ブランド昇順に並んだ items を、ブランドごとのグループに分ける。"""
+    groups = []
+    for it in items:
+        b = it.get("brand") or "その他"
+        if groups and groups[-1]["brand"] == b:
+            groups[-1]["items"].append(it)
+        else:
+            groups.append({"brand": b, "items": [it]})
+    return groups
+
+
+def sort_shop_b(data):
+    """予約レポート: セクション内を ブランド昇順→発売日昇順→価格昇順 に並べる。"""
+    for s in data.get("sections", []):
+        s["items"] = sorted(
+            s.get("items", []),
+            key=lambda it: (
+                brand_key(it.get("brand")),
+                release_key(it.get("release")),
+                it.get("price") if it.get("price") is not None else float("inf"),
+            ),
+        )
+        s["brand_groups"] = group_by_brand(s["items"])
+    return data
 
 
 def yen(v):
@@ -63,6 +125,13 @@ def enrich_bargain(data):
         o_list = p.get("offers", [])
         o_list.sort(key=lambda o: (o.get("total") is None, o.get("total") or 0))
         p["offers"] = o_list
+    # 特価レポート: 商品を ブランド昇順→価格昇順（最安オファーの商品価格）に並べる
+    def product_key(p):
+        prices = [o.get("price") for o in p.get("offers", []) if o.get("price") is not None]
+        return (brand_key(p.get("brand")), min(prices) if prices else float("inf"))
+
+    data["products"] = sorted(data.get("products", []), key=product_key)
+    data["brand_groups"] = group_by_brand(data["products"])
     return data
 
 
@@ -78,6 +147,8 @@ def main():
         return 2
     if rtype == "bargain":
         data = enrich_bargain(data)
+    if rtype == "shop_b":
+        data = sort_shop_b(data)
     env = Environment(
         loader=FileSystemLoader(os.path.join(HERE, "templates")),
         autoescape=select_autoescape(["html"]),
