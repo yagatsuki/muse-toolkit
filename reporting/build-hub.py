@@ -11,6 +11,13 @@ site/ フォルダがそのまま公開サイトになる（Cloudflare Pages へ
   - 通常側から RESTRICTED 側へのリンク文は「その他のレポート」とだけ書く
     （RESTRICTED と分かる文言は通常側に置かない）。
 
+2026-11-24 の一本化（ユーザー決定）で RESTRICTED 側の公開は終了:
+  - archive/index.html は生成しない。通常側から archive へのリンクも置かない。
+  - RESTRICTED分の site/<種別>/ へのコピー自体は続ける（スペース
+    「その他のレポート」が site/{platform_a,platform_d,x}/report_*.html を
+    ライブ読み取りするため）。公開への混入防止は rebuild_and_publish.sh
+    側の公開用ステージング（site_public）で行う。
+
 実行:
     ~/workspace/tools/report-venv/bin/python ~/workspace/reporting/build_hub.py
 （Jinja2 は使わず標準ライブラリのみでも動く）
@@ -38,7 +45,6 @@ TYPES = [
 ]
 NORMAL_SUBS = {"bargain", "shop_b"}
 RESTRICTED_SUBS = {"platform_a", "platform_d", "x"}
-ARCHIVE_URL = "archive/"
 
 DATE_RE = re.compile(r"report_(\d{4}-\d{2}-\d{2})(?:_(\d{4}))?\.html$")
 
@@ -204,48 +210,31 @@ def render_page(title, h1, total, now, nav, toplink, sections, footlink):
 def main():
     os.makedirs(SITE, exist_ok=True)
     normal_sections = []
-    restricted_sections = []
     normal_total = 0
-    restricted_total = 0
     for sub, label, rel in TYPES:
         items = collect(sub, os.path.join(HOME, rel))
-        html = section_html(sub, label, items,
-                            "../" if sub in RESTRICTED_SUBS else "")
         if sub in RESTRICTED_SUBS:
-            restricted_sections.append(html)
-            restricted_total += len(items)
-        else:
-            normal_sections.append(html)
-            normal_total += len(items)
+            # 2026-11-24 一本化: コピー（スペースのライブ読み取り用）だけを行い、
+            # 公開用の一覧には載せない。
+            continue
+        normal_sections.append(section_html(sub, label, items))
+        normal_total += len(items)
     normal_sections.append(vehicles_section())
     now = datetime.now().strftime("%Y-%m-%d")
 
     normal_nav = ('  <a href="#bargain">特価</a><a href="#shop_b">予約・発売</a>'
-                  '<a href="#vehicles">Vehicles選別</a>'
-                  f'<a href="{ARCHIVE_URL}">その他</a>')
-    normal_foot = f'<p><a href="{ARCHIVE_URL}">その他のレポートはこちら</a></p>'
+                  '<a href="#vehicles">Vehicles選別</a>')
     normal_html = render_page(
         "日次レポート集約", "日次レポート集約", normal_total, now,
-        normal_nav, "", "\n".join(normal_sections), normal_foot)
+        normal_nav, "", "\n".join(normal_sections), "")
     with open(os.path.join(SITE, "index.html"), "w", encoding="utf-8") as f:
         f.write(normal_html)
-
-    os.makedirs(os.path.join(SITE, "archive"), exist_ok=True)
-    restricted_nav = ('  <a href="#platform_a">PlatformA</a><a href="#platform_d">PlatformD</a>'
-                '<a href="#x">X</a><a href="../">集約トップ</a>')
-    back_link = '<p><a href="../">← レポート集約に戻る</a></p>'
-    restricted_html = render_page(
-        "その他のレポート", "その他のレポート", restricted_total, now,
-        restricted_nav, back_link, "\n".join(restricted_sections), back_link)
-    with open(os.path.join(SITE, "archive", "index.html"), "w",
-              encoding="utf-8") as f:
-        f.write(restricted_html)
 
     with open(os.path.join(SITE, "robots.txt"), "w", encoding="utf-8") as f:
         f.write("User-agent: *\nDisallow: /\n")
     with open(os.path.join(SITE, "_headers"), "w", encoding="utf-8") as f:
         f.write("/*\n  X-Robots-Tag: noindex\n")
-    print(f"hub built: normal={normal_total} archive={restricted_total} -> {SITE}/")
+    print(f"hub built: normal={normal_total} -> {SITE}/")
     return 0
 
 
