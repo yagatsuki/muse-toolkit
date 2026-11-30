@@ -17,7 +17,12 @@
         {"brand": "BRAND_1", "name": "...", "url": "https://...",
          "image_url": "https://... (直リンク。無ければ null)",
          "price": 3564, "list_price": 3960, "release": "2026年3月",
-         "status": "予約受付中", "note": "..."}]}]}
+         "status": "予約受付中", "note": "...",
+         "stores": [{"store": "SHOP_B", "url": "https://...",
+                      "price": 3564}]}]}]}
+    stores（2026-11-29追加）: 予約受付中を確認できた店（新発売は発売を
+    確認した店）ごとの店舗名・商品ページURL・税込価格（無ければ null）。
+    店舗名は正式な表示名で書く（ホストからの推定はしない）。
   特価チェック (type: "bargain"):
     {"type": "bargain", "date": "2026-11-08", "title": "...",
      "products": [
