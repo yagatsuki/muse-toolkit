@@ -67,7 +67,6 @@
 </head>
 <body>
 <div class="wrap">
-  <div class="back"><a href="https://REPORTS_HOST/">← レポート集約に戻る</a></div>
   <h1>{{ title or "対象商品 特価・セールチェック" }}</h1>
   <div class="date">{{ date }}（確認時点の価格）</div>
   {% for g in brand_groups %}
@@ -97,7 +96,6 @@
   {% endfor %}
   {% endfor %}
   <p class="foot">送料込み総額は単品購入時の金額です。ShopE web は送料無料扱いで計算しています。</p>
-  <div class="back bottom"><a href="https://REPORTS_HOST/">← レポート集約に戻る</a></div>
 </div>
 <div class="lb" id="lb"><button class="lb-close" aria-label="閉じる">×</button><img id="lbimg" alt=""></div>
 <script>

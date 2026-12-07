@@ -50,7 +50,6 @@
 </head>
 <body>
 <div class="wrap">
-  <div class="back"><a href="https://REPORTS_HOST/">← レポート集約に戻る</a></div>
   <h1>{{ title or "対象商品新規予約・発売チェック" }}</h1>
   <div class="date">{{ date }}{% if baseline_date %}（前回基準: {{ baseline_date }}）{% endif %}</div>
   {% for sec in sections %}
@@ -79,7 +78,6 @@
     <p class="empty">なし</p>
   {% endif %}
   {% endfor %}
-  <div class="back bottom"><a href="https://REPORTS_HOST/">← レポート集約に戻る</a></div>
 </div>
 <div class="lb" id="lb"><button class="lb-close" aria-label="閉じる">×</button><img id="lbimg" alt=""></div>
 <script>
